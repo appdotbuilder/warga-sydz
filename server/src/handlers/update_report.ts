@@ -1,20 +1,42 @@
 
+import { db } from '../db';
+import { reportsTable } from '../db/schema';
 import { type UpdateReportInput, type Report } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateReport(input: UpdateReportInput): Promise<Report> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to update report status and admin response
-    
-    return Promise.resolve({
-        id: input.id,
-        user_id: "placeholder-user-id",
-        title: "Placeholder Title",
-        description: "Placeholder Description",
-        category: "Placeholder Category",
-        status: input.status || 'pending',
-        photo_urls: null,
-        admin_response: input.admin_response || null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Report);
-}
+export const updateReport = async (input: UpdateReportInput): Promise<Report> => {
+  try {
+    // Build update data object, only including fields that are provided
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.status !== undefined) {
+      updateData.status = input.status;
+    }
+
+    if (input.admin_response !== undefined) {
+      updateData.admin_response = input.admin_response;
+    }
+
+    // Update the report
+    const result = await db.update(reportsTable)
+      .set(updateData)
+      .where(eq(reportsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Report with id ${input.id} not found`);
+    }
+
+    const report = result[0];
+    return {
+      ...report,
+      photo_urls: report.photo_urls as string[] | null
+    };
+  } catch (error) {
+    console.error('Report update failed:', error);
+    throw error;
+  }
+};

@@ -1,9 +1,19 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type User } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getUnverifiedUsers(): Promise<User[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to fetch users who need verification (verified = false)
-    
-    return [];
-}
+export const getUnverifiedUsers = async (): Promise<User[]> => {
+  try {
+    const results = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.verified, false))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch unverified users:', error);
+    throw error;
+  }
+};

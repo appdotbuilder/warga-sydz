@@ -1,24 +1,28 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type User } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function verifyUser(userId: string): Promise<User> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is for admin to verify a user (set verified = true)
-    
-    return Promise.resolve({
-        id: userId,
-        email: "placeholder@email.com",
-        firebase_uid: "placeholder-firebase-uid",
-        role: 'warga' as const,
+export const verifyUser = async (userId: string): Promise<User> => {
+  try {
+    // Update user verification status
+    const result = await db.update(usersTable)
+      .set({ 
         verified: true,
-        full_name: "Placeholder Name",
-        nik: "1234567890123456",
-        address: "Placeholder Address",
-        date_of_birth: new Date(),
-        place_of_birth: "Placeholder City",
-        ktp_photo_url: "placeholder-url",
-        username: "placeholder-username",
-        created_at: new Date(),
         updated_at: new Date()
-    } as User);
-}
+      })
+      .where(eq(usersTable.id, userId))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`User with id ${userId} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('User verification failed:', error);
+    throw error;
+  }
+};

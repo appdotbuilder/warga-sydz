@@ -1,17 +1,30 @@
 
+import { db } from '../db';
+import { messagesTable } from '../db/schema';
 import { type CreateMessageInput, type Message } from '../schema';
+import { nanoid } from 'nanoid';
 
-export async function createMessage(input: CreateMessageInput): Promise<Message> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is to create a new message (admin to resident or vice versa)
-    
-    return Promise.resolve({
-        id: "placeholder-message-id",
+export const createMessage = async (input: CreateMessageInput): Promise<Message> => {
+  try {
+    // Generate unique ID for the message
+    const messageId = nanoid();
+
+    // Insert message record
+    const result = await db.insert(messagesTable)
+      .values({
+        id: messageId,
         sender_id: input.sender_id,
         recipient_id: input.recipient_id,
         subject: input.subject,
         content: input.content,
-        is_read: false,
-        created_at: new Date()
-    } as Message);
-}
+        is_read: false
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Message creation failed:', error);
+    throw error;
+  }
+};
